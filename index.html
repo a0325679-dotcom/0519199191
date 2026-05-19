@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Space Grammar Mission</title>
+  <!-- 引入 Tailwind CSS (用於樣式與排版) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入 Lucide Icons (用於圖示) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <style>
+    /* 處理一些進場動畫 */
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-in { animation: fadeIn 0.4s ease-out forwards; }
+  </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen overflow-x-hidden selection:bg-indigo-500 selection:text-white">
+
+  <!-- ==================== 1. 開始畫面 (Start Screen) ==================== -->
+  <div id="start-screen" class="min-h-screen flex flex-col items-center justify-center p-4 overflow-y-auto relative">
+    <!-- 背景星星裝飾 -->
+    <div class="absolute top-10 left-10 text-yellow-200 opacity-20"><i data-lucide="star" class="w-10 h-10"></i></div>
+    <div class="absolute bottom-20 right-20 text-yellow-200 opacity-20"><i data-lucide="star" class="w-16 h-16"></i></div>
+    <div class="absolute top-1/4 right-1/4 text-yellow-200 opacity-20"><i data-lucide="star" class="w-6 h-6"></i></div>
+
+    <div class="bg-slate-800 p-8 rounded-2xl shadow-2xl border border-indigo-500/30 max-w-xl w-full text-center z-10 my-8">
+      
+      <!-- 遊戲視覺圖 -->
+      <img src="http://googleusercontent.com/image_generation_content/0" alt="Space Grammar Mission Cover" class="w-full h-auto rounded-xl mb-6 shadow-lg border-2 border-indigo-500/30 object-cover" onerror="this.style.display='none'">
+
+      <h1 class="text-4xl font-bold mb-4 text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-indigo-400">
+        Space Grammar Mission
+      </h1>
+      
+      <!-- 學生資料輸入區 -->
+      <div class="bg-slate-700/50 p-6 rounded-xl mb-6 space-y-4 text-left mt-6">
+        <h3 class="text-lg font-bold text-indigo-300 flex items-center">
+          <i data-lucide="user" class="w-5 h-5 mr-2"></i> Astronaut ID (登錄太空人資料)
+        </h3>
+        <div class="flex flex-col md:flex-row gap-4">
+          <div class="flex-1 relative">
+            <i data-lucide="hash" class="absolute left-3 top-3 text-slate-400 w-[18px] h-[18px]"></i>
+            <input type="text" id="student-id" placeholder="班級學號 (Ex: 20501)" class="w-full bg-slate-800 border border-slate-600 rounded-lg py-2 pl-10 pr-4 text-slate-200 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+          </div>
+          <div class="flex-1 relative">
+            <i data-lucide="user" class="absolute left-3 top-3 text-slate-400 w-[18px] h-[18px]"></i>
+            <input type="text" id="student-name" placeholder="姓名 (Name)" class="w-full bg-slate-800 border border-slate-600 rounded-lg py-2 pl-10 pr-4 text-slate-200 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500">
+          </div>
+        </div>
+      </div>
+
+      <button id="launch-btn" disabled class="w-full bg-gradient-to-r from-indigo-500 to-blue-500 hover:from-indigo-600 hover:to-blue-600 disabled:from-slate-600 disabled:to-slate-700 disabled:text-slate-500 text-white font-bold py-4 px-6 rounded-xl text-lg transition-all transform hover:scale-105 active:scale-95 shadow-lg mb-8 cursor-pointer disabled:cursor-not-allowed disabled:transform-none">
+        請先輸入資料以啟動
+      </button>
+
+      <!-- 排行榜與輸出區塊 -->
+      <div class="bg-slate-900/50 rounded-xl p-4 border border-slate-700">
+        <div class="flex justify-between items-center mb-4">
+          <h3 class="text-xl font-bold text-yellow-400 flex items-center">
+            <i data-lucide="trophy" class="w-6 h-6 mr-2"></i> Top Astronauts (排行榜)
+          </h3>
+          <button id="export-btn-start" class="hidden items-center text-sm bg-emerald-600 hover:bg-emerald-500 text-white py-1 px-3 rounded-lg transition-colors shadow-sm">
+            <i data-lucide="download" class="w-4 h-4 mr-1"></i> 輸出成績 (Excel)
+          </button>
+        </div>
+        
+        <div id="leaderboard-container" class="space-y-2 max-h-48 overflow-y-auto pr-2">
+          <!-- 排行榜內容將透過 JS 動態生成 -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. 遊戲進行中畫面 (Quiz Screen) ==================== -->
+  <div id="quiz-screen" class="hidden min-h-screen flex-col items-center justify-center p-4 relative">
+    <!-- 頂部狀態列 -->
+    <div class="absolute top-0 left-0 w-full p-4 flex justify-between items-center bg-slate-800/80 backdrop-blur-md border-b border-slate-700 z-10">
+      <div class="flex items-center space-x-2 text-indigo-400 font-bold">
+        <i data-lucide="rocket" class="w-5 h-5"></i>
+        <span id="mission-progress">Mission: 1 / 10</span>
+      </div>
+      <div class="flex items-center space-x-2 text-yellow-400 font-bold">
+        <i data-lucide="star" class="w-5 h-5 fill-current"></i>
+        <span id="score-display">Score: 0</span>
+      </div>
+    </div>
+
+    <div class="max-w-2xl w-full mt-24">
+      <!-- 題目區塊 -->
+      <div class="bg-slate-800 p-6 md:p-10 rounded-2xl shadow-xl border border-slate-700 mb-6">
+        <div id="grammar-point" class="inline-block px-3 py-1 bg-indigo-500/20 text-indigo-300 rounded-full text-xs font-bold tracking-wider uppercase mb-4">
+          Grammar Point
+        </div>
+        <h2 id="question-text" class="text-xl md:text-2xl font-medium leading-relaxed">
+          <!-- 題目文字將透過 JS 動態生成 -->
+        </h2>
+      </div>
+
+      <!-- 選項按鈕區 -->
+      <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <!-- 選項按鈕將透過 JS 動態生成 -->
+      </div>
+
+      <!-- 回饋與解析區塊 -->
+      <div id="feedback-section" class="hidden mt-6 p-6 rounded-2xl border flex-col items-center text-center fade-in">
+        <div id="feedback-icon-text" class="flex items-center justify-center space-x-2 mb-3 text-xl font-bold">
+          <!-- 正確/錯誤 icon & text -->
+        </div>
+        <p id="feedback-explanation" class="text-slate-300 mb-6"></p>
+        
+        <button id="next-btn" class="flex items-center px-8 py-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-full font-bold transition-colors">
+          <span id="next-btn-text">Next Mission</span>
+          <i data-lucide="chevron-right" class="w-5 h-5 ml-2"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 3. 結束畫面 (End Screen) ==================== -->
+  <div id="end-screen" class="hidden min-h-screen flex-col items-center justify-center p-4">
+    <div class="bg-slate-800 p-8 rounded-2xl shadow-2xl border border-indigo-500/30 max-w-lg w-full text-center">
+      <div id="end-star-icon" class="flex justify-center mb-6">
+        <i data-lucide="star" class="w-16 h-16 text-slate-500"></i>
+      </div>
+      
+      <h2 id="end-title" class="text-3xl font-bold mb-2">Mission Complete!</h2>
+      <p class="text-slate-400 mb-6">Your Grammar Core Score:</p>
+      
+      <div class="text-6xl font-black mb-8 text-transparent bg-clip-text bg-gradient-to-r from-green-400 to-emerald-500">
+        <span id="final-score">0</span> <span class="text-2xl text-slate-500">/ 100</span>
+      </div>
+
+      <p id="end-message" class="mb-8 text-lg"></p>
+
+      <div class="flex flex-col sm:flex-row gap-4">
+        <button id="home-btn" class="flex-1 flex items-center justify-center bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-4 px-6 rounded-xl transition-all">
+          <i data-lucide="refresh-cw" class="w-5 h-5 mr-2"></i> Home (回首頁)
+        </button>
+        <button id="export-btn-end" class="flex-1 flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-4 px-6 rounded-xl transition-all">
+          <i data-lucide="download" class="w-5 h-5 mr-2"></i> 輸出 Excel
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 遊戲邏輯 (JavaScript) ==================== -->
+  <script>
+    // 初始化 Lucide 圖示
+    lucide.createIcons();
+
+    // 題庫資料
+    const questions = [
+      { id: 1, type: 'so-such', question: "The runner was _____ tired that he fell over when he crossed the finish line.", options: ["so", "such"], correct: 0, explanation: "so 後面接形容詞 (tired) 或副詞；such 後面接名詞。" },
+      { id: 2, type: 'so-such', question: "Mary is _____ a beautiful girl that every boy is crazy about her.", options: ["so", "such"], correct: 1, explanation: "such + a/an + 形容詞 + 單數可數名詞 (a beautiful girl)。" },
+      { id: 3, type: 'if-whether', question: "Are you wondering _____ you would enjoy life in space?", options: ["whether", "that", "what"], correct: 0, explanation: "表示「是否...」的間接問句，由 if 或 whether 引導。" },
+      { id: 4, type: 'if-whether', question: "I don't know _____ this department store is having a final sale.", options: ["does", "if", "what"], correct: 1, explanation: "間接問句的句型為：if/whether + 主詞 + 動詞。不能用助動詞 does 形成疑問句語序。" },
+      { id: 5, type: 'so-such', question: "Tony was _____ lucky that he did not get hit by the falling ball.", options: ["so", "such"], correct: 0, explanation: "so + 形容詞 (lucky) + that 子句。" },
+      { id: 6, type: 'so-such', question: "The restaurant serves _____ delicious food that its customers keep coming back.", options: ["so", "such"], correct: 1, explanation: "such + 形容詞 + 不可數名詞 (delicious food)。如果用 so，句型須為 so delicious (不加 food)。" },
+      { id: 7, type: 'if-whether', question: "The police want to know _____ Andy showed up at the bar last night.", options: ["did", "that", "whether"], correct: 2, explanation: "表示「是否...」用 whether 或 if，並且後面接直述句語序 (S + V)。" },
+      { id: 8, type: 'so-such', question: "Mr. Smith has _____ a unique laugh that you will know it's him when you hear him.", options: ["so", "such"], correct: 1, explanation: "such + a + 形容詞 + 名詞 (a unique laugh)。" },
+      { id: 9, type: 'if-whether', question: "Emily is not sure if _____ about her relationship with Allan.", options: ["her parents know", "do her parents know"], correct: 0, explanation: "間接問句必須使用直述句語序：if + 主詞 (her parents) + 動詞 (know)。" },
+      { id: 10, type: 'so-such', question: "It is _____ hot today that you could fry eggs on the sidewalk.", options: ["so", "such"], correct: 0, explanation: "so + 形容詞 (hot) + that 子句。" }
+    ];
+
+    // 遊戲狀態變數
+    let currentQIndex = 0;
+    let score = 0;
+    let hasAnswered = false;
+    let studentId = '';
+    let studentName = '';
+    let leaderboard = JSON.parse(localStorage.getItem('spaceGrammarLeaderboard') || '[]');
+
+    // DOM 元素參考
+    const ui = {
+      screens: {
+        start: document.getElementById('start-screen'),
+        quiz: document.getElementById('quiz-screen'),
+        end: document.getElementById('end-screen')
+      },
+      start: {
+        idInput: document.getElementById('student-id'),
+        nameInput: document.getElementById('student-name'),
+        launchBtn: document.getElementById('launch-btn'),
+        lbContainer: document.getElementById('leaderboard-container'),
+        exportBtn: document.getElementById('export-btn-start')
+      },
+      quiz: {
+        progress: document.getElementById('mission-progress'),
+        scoreDisplay: document.getElementById('score-display'),
+        grammarPoint: document.getElementById('grammar-point'),
+        questionText: document.getElementById('question-text'),
+        optionsContainer: document.getElementById('options-container'),
+        feedbackSection: document.getElementById('feedback-section'),
+        feedbackIconText: document.getElementById('feedback-icon-text'),
+        feedbackExplanation: document.getElementById('feedback-explanation'),
+        nextBtn: document.getElementById('next-btn'),
+        nextBtnText: document.getElementById('next-btn-text')
+      },
+      end: {
+        starIcon: document.getElementById('end-star-icon'),
+        title: document.getElementById('end-title'),
+        finalScore: document.getElementById('final-score'),
+        message: document.getElementById('end-message'),
+        homeBtn: document.getElementById('home-btn'),
+        exportBtn: document.getElementById('export-btn-end')
+      }
+    };
+
+    // --- 畫面切換控制 ---
+    function showScreen(screenName) {
+      ui.screens.start.classList.add('hidden');
+      ui.screens.start.classList.remove('flex');
+      ui.screens.quiz.classList.add('hidden');
+      ui.screens.quiz.classList.remove('flex');
+      ui.screens.end.classList.add('hidden');
+      ui.screens.end.classList.remove('flex');
+
+      ui.screens[screenName].classList.remove('hidden');
+      ui.screens[screenName].classList.add('flex');
+    }
+
+    // --- 初始化與開始畫面邏輯 ---
+    function init() {
+      updateLeaderboardUI();
+      showScreen('start');
+
+      // 綁定輸入事件
+      ui.start.idInput.addEventListener('input', validateInputs);
+      ui.start.nameInput.addEventListener('input', validateInputs);
+      
+      // 綁定按鈕事件
+      ui.start.launchBtn.addEventListener('click', startGame);
+      ui.start.exportBtn.addEventListener('click', exportCSV);
+      ui.end.exportBtn.addEventListener('click', exportCSV);
+      ui.end.homeBtn.addEventListener('click', () => {
+        // 重設輸入框回到開始畫面
+        ui.start.idInput.value = '';
+        ui.start.nameInput.value = '';
+        validateInputs();
+        showScreen('start');
+      });
+      ui.quiz.nextBtn.addEventListener('click', goNextQuestion);
+    }
+
+    function validateInputs() {
+      studentId = ui.start.idInput.value.trim();
+      studentName = ui.start.nameInput.value.trim();
+      
+      if (studentId && studentName) {
+        ui.start.launchBtn.disabled = false;
+        ui.start.launchBtn.textContent = "Launch Mission!";
+      } else {
+        ui.start.launchBtn.disabled = true;
+        ui.start.launchBtn.textContent = "請先輸入資料以啟動";
+      }
+    }
+
+    function updateLeaderboardUI() {
+      if (leaderboard.length > 0) {
+        ui.start.exportBtn.classList.remove('hidden');
+        ui.start.exportBtn.classList.add('flex');
+        
+        let html = '';
+        const top5 = leaderboard.slice(0, 5);
+        top5.forEach((entry, idx) => {
+          const rankColors = ['text-yellow-400', 'text-slate-300', 'text-amber-600', 'text-slate-500', 'text-slate-500'];
+          const rankColor = rankColors[idx];
+          
+          html += `
+            <div class="flex justify-between items-center bg-slate-800 p-3 rounded-lg border border-slate-700">
+              <div class="flex items-center gap-3">
+                <span class="font-bold text-lg ${rankColor}">#${idx + 1}</span>
+                <div class="text-left">
+                  <div class="font-bold text-slate-200">${escapeHTML(entry.name)}</div>
+                  <div class="text-xs text-slate-400">${escapeHTML(entry.id)}</div>
+                </div>
+              </div>
+              <div class="font-black text-indigo-400">${entry.score} pts</div>
+            </div>
+          `;
+        });
+        ui.start.lbContainer.innerHTML = html;
+      } else {
+        ui.start.lbContainer.innerHTML = `<p class="text-slate-400 py-4">目前尚無挑戰者，成為第一位登月的太空人吧！</p>`;
+      }
+    }
+
+    // 防XSS注入
+    function escapeHTML(str) {
+      return str.replace(/[&<>'"]/g, tag => ({
+          '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+        }[tag]));
+    }
+
+    // --- 遊戲核心邏輯 ---
+    function startGame() {
+      if (!studentId || !studentName) return;
+      currentQIndex = 0;
+      score = 0;
+      ui.quiz.scoreDisplay.textContent = `Score: 0`;
+      showScreen('quiz');
+      loadQuestion();
+    }
+
+    function loadQuestion() {
+      hasAnswered = false;
+      const q = questions[currentQIndex];
+      
+      // 更新進度
+      ui.quiz.progress.textContent = `Mission: ${currentQIndex + 1} / ${questions.length}`;
+      ui.quiz.grammarPoint.textContent = q.type === 'so-such' ? 'so vs. such' : 'Indirect Question';
+      
+      // 組合題目字串，填空處加上底線樣式
+      const parts = q.question.split('_____');
+      ui.quiz.questionText.innerHTML = parts.join('<span class="inline-block w-16 md:w-20 border-b-2 border-indigo-400 mx-2 animate-pulse"></span>');
+
+      // 產生選項按鈕
+      ui.quiz.optionsContainer.innerHTML = '';
+      q.options.forEach((opt, index) => {
+        const btn = document.createElement('button');
+        btn.className = "w-full p-4 md:p-6 rounded-xl text-lg font-medium transition-all duration-200 shadow-sm bg-slate-800 border-2 border-slate-700 hover:border-indigo-500 hover:bg-slate-700 text-slate-200";
+        btn.textContent = opt;
+        btn.onclick = () => handleAnswer(index, btn);
+        ui.quiz.optionsContainer.appendChild(btn);
+      });
+
+      // 隱藏回饋區塊
+      ui.quiz.feedbackSection.classList.add('hidden');
+      ui.quiz.feedbackSection.classList.remove('flex');
+      
+      // 更新 Next 按鈕文字
+      ui.quiz.nextBtnText.textContent = (currentQIndex + 1 < questions.length) ? "Next Mission" : "View Results";
+    }
+
+    function handleAnswer(selectedIndex, clickedBtn) {
+      if (hasAnswered) return;
+      hasAnswered = true;
+      
+      const q = questions[currentQIndex];
+      const isCorrect = selectedIndex === q.correct;
+      
+      if (isCorrect) {
+        score += 10;
+        ui.quiz.scoreDisplay.textContent = `Score: ${score}`;
+      }
+
+      // 處理所有按鈕的樣式與禁用狀態
+      const allBtns = ui.quiz.optionsContainer.children;
+      for (let i = 0; i < allBtns.length; i++) {
+        allBtns[i].disabled = true;
+        allBtns[i].classList.remove('hover:border-indigo-500', 'hover:bg-slate-700', 'cursor-pointer');
+        
+        if (i === q.correct) {
+          // 正確答案亮綠色
+          allBtns[i].className = "w-full p-4 md:p-6 rounded-xl text-lg font-medium transition-all duration-200 shadow-sm bg-emerald-900/50 border-2 border-emerald-500 text-emerald-200";
+        } else if (i === selectedIndex && !isCorrect) {
+          // 點錯的答案亮淡紅色
+          allBtns[i].className = "w-full p-4 md:p-6 rounded-xl text-lg font-medium transition-all duration-200 shadow-sm bg-rose-900/50 border-2 border-rose-500/50 text-rose-300 opacity-50";
+        } else {
+          // 其他未選答案反灰
+          allBtns[i].className = "w-full p-4 md:p-6 rounded-xl text-lg font-medium transition-all duration-200 shadow-sm bg-slate-800 border-2 border-slate-700 opacity-50";
+        }
+      }
+
+      // 顯示回饋區塊
+      ui.quiz.feedbackSection.classList.remove('hidden', 'bg-emerald-900/20', 'border-emerald-500/30', 'bg-rose-900/20', 'border-rose-500/30');
+      ui.quiz.feedbackSection.classList.add('flex', isCorrect ? 'bg-emerald-900/20' : 'bg-rose-900/20', isCorrect ? 'border-emerald-500/30' : 'border-rose-500/30');
+      
+      ui.quiz.feedbackIconText.className = `flex items-center justify-center space-x-2 mb-3 text-xl font-bold ${isCorrect ? 'text-emerald-400' : 'text-rose-400'}`;
+      ui.quiz.feedbackIconText.innerHTML = isCorrect 
+        ? `<i data-lucide="check-circle-2" class="w-6 h-6"></i> <span>Correct!</span>` 
+        : `<i data-lucide="alert-circle" class="w-6 h-6"></i> <span>Mission Failed!</span>`;
+      
+      ui.quiz.feedbackExplanation.textContent = q.explanation;
+      
+      // 重新渲染新加入的 icon
+      lucide.createIcons();
+    }
+
+    function goNextQuestion() {
+      if (currentQIndex + 1 < questions.length) {
+        currentQIndex++;
+        loadQuestion();
+      } else {
+        endGame();
+      }
+    }
+
+    // --- 結束與匯出邏輯 ---
+    function endGame() {
+      // 存檔分數
+      const newEntry = {
+        id: studentId,
+        name: studentName,
+        score: score,
+        timestamp: new Date().toLocaleString()
+      };
+      leaderboard.push(newEntry);
+      leaderboard.sort((a, b) => b.score - a.score);
+      localStorage.setItem('spaceGrammarLeaderboard', JSON.stringify(leaderboard));
+      updateLeaderboardUI();
+
+      // 準備結束畫面 UI
+      ui.end.title.textContent = `Mission Complete, ${studentName}!`;
+      ui.end.finalScore.textContent = score;
+      
+      if (score === 100) {
+        ui.end.message.textContent = "Perfect! You are ready to live in space!";
+        ui.end.starIcon.innerHTML = `<i data-lucide="star" class="w-16 h-16 text-yellow-400 fill-current"></i>`;
+      } else if (score >= 70) {
+        ui.end.message.textContent = "Great job! Your space training is paying off.";
+        ui.end.starIcon.innerHTML = `<i data-lucide="star" class="w-16 h-16 text-yellow-400 fill-current"></i>`;
+      } else {
+        ui.end.message.textContent = "You might need a bit more gravity training. Review the focal points and try again!";
+        ui.end.starIcon.innerHTML = `<i data-lucide="star" class="w-16 h-16 text-slate-500"></i>`;
+      }
+
+      lucide.createIcons();
+      showScreen('end');
+    }
+
+    function exportCSV() {
+      // 加上 BOM，確保 Excel 開啟中文不會亂碼
+      const BOM = '\uFEFF';
+      let csvContent = BOM + "班級學號,姓名,分數,測驗時間\n";
+      
+      leaderboard.forEach(row => {
+        // 替換掉可能破壞 CSV 格式的逗號，並用引號包起來策安全
+        const safeId = `"${row.id.replace(/"/g, '""')}"`;
+        const safeName = `"${row.name.replace(/"/g, '""')}"`;
+        csvContent += `${safeId},${safeName},${row.score},"${row.timestamp}"\n`;
+      });
+      
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.setAttribute("href", url);
+      link.setAttribute("download", "Space_Grammar_Mission_Scores.csv");
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // 啟動程式
+    document.addEventListener('DOMContentLoaded', init);
+
+  </script>
+</body>
+</html>
